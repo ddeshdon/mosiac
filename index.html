@@ -138,7 +138,7 @@
 
   /* ---- Toast ---- */
   #toast {
-    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    position: fixed; top: 76px; left: 50%; transform: translateX(-50%);
     z-index: 60; background: rgba(0,0,0,0.82); color: #fff;
     padding: 14px 28px; border-radius: 999px; font-size: 18px; font-weight: 700;
     opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility .25s ease;
@@ -936,11 +936,11 @@
     }
 
     var toastTimer = null;
-    function showToast(msg) {
+    function showToast(msg, dur) {
       toast.textContent = msg;
       toast.classList.add("show");
       if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 1400);
+      toastTimer = setTimeout(function () { toast.classList.remove("show"); }, dur || 1400);
     }
 
     function updateLevelTag() {
@@ -983,12 +983,22 @@
 
     function onLevelComplete() {
       if (level < LEVEL_COUNT - 1) {
-        showToast("Level " + (level + 1) + " complete!");
-        setTimeout(function () { loadLevel(level + 1); }, 1500);
+        showLevelComplete();
       } else {
         doneImg.src = "data:image/jpeg;base64," + REVEALS[level];
         showDone();
       }
+    }
+
+    function showLevelComplete() {
+      startGridFade();
+      camTween = {
+        t0: now(), dur: 1200,
+        fyaw: yaw, fpitch: pitch, fdist: dist,
+        tyaw: 0, tpitch: 0.7, tdist: boardMax * 1.6
+      };
+      showToast("Level " + (level + 1) + " complete!", 2600);
+      setTimeout(function () { loadLevel(level + 1); }, 2600);
     }
 
     /* ---- completion ---- */
