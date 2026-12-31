@@ -135,6 +135,20 @@
   #doneCard p { font-size: 16px; color: #555; margin-bottom: 14px; }
   #doneImgWrap { position: relative; margin: 4px auto 16px; width: 120px; }
   #doneImg { width: 120px; height: 120px; object-fit: contain; border-radius: 12px; display: block; background: #f2f2f2; }
+  #doneThumbs { display: flex; gap: 10px; justify-content: center; margin: 2px 0 18px; }
+  .colItem {
+    width: 64px; border: 2px solid #eee; border-radius: 10px; overflow: hidden;
+    cursor: pointer; padding: 0; background: #fff;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .colItem img { width: 100%; height: auto; display: block; }
+  .colItem span { font-size: 11px; padding: 4px 0; color: #555; }
+  .colItem:active { border-color: #e6396b; }
+  #viewerBar {
+    position: fixed; top: 76px; left: 50%; transform: translateX(-50%);
+    z-index: 35; display: none; gap: 8px;
+  }
+  #viewerBar.show { display: flex; }
 
   /* ---- Toast ---- */
   #toast {
@@ -190,8 +204,15 @@
       <div id="doneImgWrap">
         <img id="doneImg" alt="">
       </div>
+      <div id="doneThumbs"></div>
       <button class="btn" id="replayBtn">Replay</button>
     </div>
+  </div>
+
+  <div id="viewerBar">
+    <button class="btn" id="viewerPrev" title="Previous mosaic">‹</button>
+    <button class="btn" id="viewerClose" title="Back to card">✕</button>
+    <button class="btn" id="viewerNext" title="Next mosaic">›</button>
   </div>
 
   <div id="toast"></div>
@@ -304,6 +325,11 @@
     var levelTag = document.getElementById("levelTag");
     var finishBtn = document.getElementById("finishBtn");
     var toast = document.getElementById("toast");
+    var doneThumbs = document.getElementById("doneThumbs");
+    var viewerBar = document.getElementById("viewerBar");
+    var viewerPrev = document.getElementById("viewerPrev");
+    var viewerNext = document.getElementById("viewerNext");
+    var viewerClose = document.getElementById("viewerClose");
 
     document.title = TITLE;
     doneTitle.textContent = FINAL_TITLE;
@@ -957,7 +983,7 @@
       updateLevelTag();
     }
 
-    function finishLevel() {
+    function solveAll() {
       dropAnims = {};
       pulseAnims = {};
       for (var c = 0; c < CHUNK_COUNT; c++) {
@@ -978,7 +1004,51 @@
       updateHUD();
       updateTargetRing();
       renderTray();
+    }
+
+    function finishLevel() {
+      solveAll();
       onLevelComplete();
+    }
+
+    function showSolvedLevel(n) {
+      loadLevel(n);
+      solveAll();
+      startGridFade();
+      camTween = {
+        t0: now(), dur: 1200,
+        fyaw: yaw, fpitch: pitch, fdist: dist,
+        tyaw: 0, tpitch: 0.7, tdist: boardMax * 1.6
+      };
+    }
+
+    function viewMosaic(n) {
+      showSolvedLevel(n);
+      done.classList.remove("show");
+      viewerBar.classList.add("show");
+    }
+
+    function closeViewer() {
+      viewerBar.classList.remove("show");
+      done.classList.add("show");
+    }
+
+    function buildDoneThumbs() {
+      doneThumbs.innerHTML = "";
+      for (var i = 0; i < LEVEL_COUNT; i++) {
+        (function (idx) {
+          var btn = document.createElement("button");
+          btn.className = "colItem";
+          var img = document.createElement("img");
+          img.src = "data:image/jpeg;base64," + REVEALS[idx];
+          var span = document.createElement("span");
+          span.textContent = "Level " + (idx + 1);
+          btn.appendChild(img);
+          btn.appendChild(span);
+          btn.addEventListener("click", function () { viewMosaic(idx); });
+          doneThumbs.appendChild(btn);
+        })(i);
+      }
     }
 
     function onLevelComplete() {
@@ -1210,12 +1280,16 @@
     replayBtn.addEventListener("click", function () { resumeAudio(); loadLevel(0); });
     refEl.addEventListener("click", function () { refEl.classList.toggle("large"); });
     finishBtn.addEventListener("click", function () { resumeAudio(); finishLevel(); });
+    viewerPrev.addEventListener("click", function () { viewMosaic((level - 1 + LEVEL_COUNT) % LEVEL_COUNT); });
+    viewerNext.addEventListener("click", function () { viewMosaic((level + 1) % LEVEL_COUNT); });
+    viewerClose.addEventListener("click", function () { closeViewer(); });
 
     /* ============================================================
        Init
        ============================================================ */
     buildGrid();
     buildTray();
+    buildDoneThumbs();
     loadLevel(0);
     requestAnimationFrame(render);
   </script>
